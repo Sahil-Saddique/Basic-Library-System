@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <conio.h>
 
 #define MAX_USERS 100
 #define MAX_BOOKS 100
@@ -18,9 +19,9 @@ typedef struct {
     char title[100];
     char catalog[50];
     char content[100000];  
-    char testQ[200];
-    char options[4][100]; 
-    int correctOption;
+    char testQ[5][200];
+    char options[5][4][100]; 
+    int correctOption[5];
 } Book;
 
 User users[MAX_USERS];
@@ -39,6 +40,9 @@ void saveUsers();
 void saveBooks();
 void loadUsers();
 void loadBooks();
+int isValidUsername(const char *username);
+int isValidPassword(const char *password);
+void inputPassword(char *password);
 
 // ===== Main =====
 int main() {
@@ -73,6 +77,40 @@ int main() {
         }
     }
     return 0;
+}
+
+int isValidUsername(const char *username) {
+    for (int i = 0; username[i] != '\0'; i++) {
+        char c = username[i];
+        if ( (c >= 'a' && c <= 'z') ||
+             (c >= 'A' && c <= 'Z') ||
+             (c >= '0' && c <= '9') ||
+             c == '_' || c == '/' || c == '#' || c == '@') {
+            continue;
+        } else {
+            return 0; // invalid char
+        }
+    }
+    return 1;
+}
+
+void inputPassword(char *password) {
+    int i = 0;
+    char ch;
+    while (1) {
+        ch = getch(); // input without echo
+        if (ch == 13) { // Enter
+            password[i] = '\0';
+            break;
+        } else if (ch == 8 && i > 0) { // Backspace
+            i--;
+            printf("\b \b");
+        } else {
+            password[i++] = ch;
+            printf("*"); // show *
+        }
+    }
+    printf("\n");
 }
 
 // ===== File Save/Load Functions =====
@@ -114,30 +152,80 @@ void signup() {
         printf("User limit reached.\n");
         return;
     }
-    char username[50], password[50];
-    printf("Enter username: ");
-    scanf(" %[^\n]", username);
 
-    // Check if user exists
-    for (int i = 0; i < userCount; i++) {
-        if (strcmp(users[i].username, username) == 0) {
+    char username[50], password[50];
+
+    // ? Username validation loop
+    while (1) {
+        printf("Enter username: ");
+        scanf(" %[^\n]", username);
+
+        if (!isValidUsername(username)) {
+            printf("Invalid username! Only letters, digits and _ / # @ allowed.\n");
+            continue;
+        }
+
+        int exists = 0;
+        for (int i = 0; i < userCount; i++) {
+            if (strcmp(users[i].username, username) == 0) {
+                exists = 1;
+                break;
+            }
+        }
+        if (exists) {
             printf("User already exists.\n");
             return;
         }
+        break;
     }
 
-    printf("Enter password: ");
-    scanf(" %[^\n]", password);
+    // ? Password validation loop
+    while (1) {
+        printf("Enter password: ");
+        inputPassword(password);
 
+        if (!isValidPassword(password)) {
+            printf("? Invalid password! It must contain at least:\n");
+            printf("   - 1 lowercase letter\n");
+            printf("   - 1 uppercase letter\n");
+            printf("   - 1 special character (\\ _ * @ #)\n");
+            continue; // phir se input maangega
+        }
+        break;
+    }
+
+    // ? Save user
     strcpy(users[userCount].username, username);
     strcpy(users[userCount].password, password);
-    users[userCount].credits = 100; // initial credits
+    users[userCount].credits = 100;
     users[userCount].borrowedCount = 0;
     userCount++;
 
     saveUsers();
 
-    printf("Signup successful. You have 100 credits.\n");
+    printf("Signup successful ? You have 100 credits.\n");
+}
+
+int isValidPassword(const char *password) {
+    int hasLower = 0, hasUpper = 0, hasSpecial = 0;
+    char specials[] = "\\_*@#";  // allowed special chars
+
+    for (int i = 0; password[i] != '\0'; i++) {
+        char c = password[i];
+        if (c >= 'a' && c <= 'z') hasLower = 1;
+        else if (c >= 'A' && c <= 'Z') hasUpper = 1;
+        else {
+            // check special
+            for (int j = 0; specials[j] != '\0'; j++) {
+                if (c == specials[j]) {
+                    hasSpecial = 1;
+                    break;
+                }
+            }
+        }
+    }
+
+    return (hasLower && hasUpper && hasSpecial);
 }
 
 // ===== Login =====
@@ -145,13 +233,14 @@ int login() {
     char username[50], password[50];
     printf("Enter username: ");
     scanf(" %[^\n]", username);
+
     printf("Enter password: ");
-    scanf(" %[^\n]", password);
+    inputPassword(password);
 
     if (strcmp(username, "admin") == 0 && strcmp(password, "admin123") == 0) {
         strcpy(users[userCount].username, "admin");
         strcpy(users[userCount].password, "admin123");
-        return userCount; // return admin index
+        return userCount; // admin index
     }
 
     for (int i = 0; i < userCount; i++) {
@@ -161,7 +250,7 @@ int login() {
         }
     }
 
-    printf("The username does not exist. Do you want to signup? (y/n): ");
+    printf("Invalid login. Do you want to signup? (y/n): ");
     char ch;
     scanf(" %c", &ch);
     if (ch == 'y' || ch == 'Y') {
