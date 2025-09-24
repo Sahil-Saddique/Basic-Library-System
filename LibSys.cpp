@@ -253,16 +253,18 @@ void addBook() {
         strcat(b.content, line);
     }
 
-    printf("Enter test question: ");
-    scanf(" %[^\n]", b.testQ);
-
-    for (int i = 0; i < 4; i++) {
-        printf("Enter option %d: ", i + 1);
-        scanf(" %[^\n]", b.options[i]);
-    }
-
-    printf("Enter correct option number (1-4): ");
-    scanf("%d", &b.correctOption);
+	for (int q = 0; q < 5; q++) {
+	    printf("Enter test question %d: ", q + 1);
+	    scanf(" %[^\n]", b.testQ[q]);
+	
+	    for (int i = 0; i < 4; i++) {
+	        printf("Enter option %d for Q%d: ", i + 1, q + 1);
+	        scanf(" %[^\n]", b.options[q][i]);
+	    }
+	
+	    printf("Enter correct option number (1-4) for Q%d: ", q + 1);
+	    scanf("%d", &b.correctOption[q]);
+	}
 
     books[bookCount++] = b;
     saveBooks();
@@ -405,24 +407,35 @@ void returnBook(int userIndex) {
         return;
     }
 
-    printf("\nAnswer this question to regain credits:\n");
-    printf("%s\n", books[bookIndex].testQ);
-    for (int i = 0; i < 4; i++) {
-        printf("%d. %s\n", i + 1, books[bookIndex].options[i]);
+    int score = 0, ans;
+    for (int q = 0; q < 5; q++) {
+        printf("\nQ%d: %s\n", q + 1, books[bookIndex].testQ[q]);
+        for (int i = 0; i < 4; i++) {
+            printf("%d. %s\n", i + 1, books[bookIndex].options[q][i]);
+        }
+        printf("> ");
+        scanf("%d", &ans);
+
+        if (ans == books[bookIndex].correctOption[q]) {
+            score++;
+        }
     }
 
-    int ans;
-    printf("> ");
-    scanf("%d", &ans);
-
-    if (ans == books[bookIndex].correctOption) {
+    // ==== Credit Calculation ====
+    if (score == 5) {
+        users[userIndex].credits += 15;
+        printf("\nExcellent! All correct. +15 credits.\n");
+    } else if (score == 4) {
         users[userIndex].credits += 10;
-        printf("Correct! +10 credits restored.\n");
+        printf("\nGood! 4 correct. +10 credits.\n");
+    } else if (score == 3) {
+        users[userIndex].credits += 5;
+        printf("\nFair! 3 correct. +5 credits.\n");
     } else {
-        printf("Incorrect. No credits restored.\n");
+        printf("\nLess than 50%% correct. No credits restored.\n");
     }
 
-    // Remove from borrowed list
+    // Remove book from borrowed list
     for (int i = choice - 1; i < users[userIndex].borrowedCount - 1; i++) {
         strcpy(users[userIndex].borrowed[i], users[userIndex].borrowed[i + 1]);
     }
@@ -430,4 +443,5 @@ void returnBook(int userIndex) {
 
     saveUsers();
     printf("Book returned successfully.\n");
+
 }
